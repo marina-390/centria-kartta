@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centria koulutuskartta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* VOICE: friendly, direct, for 15–18-year-olds at a school visit
+   IDEA: a campus map you can tap, like a printed regional transit map
+   PICTURE: the coast of Ostrobothnia with three tappable campus pins
+   COLOUR and TYPE: Centria red, black, white; Space Grotesk titles, Inter body
+   LAYOUT: map + filters on top, programme list beside/below, quiz band after */
+:root{color-scheme:light dark;
+--bg:light-dark(#F7F6F4,#121212);--card:light-dark(#FFFFFF,#1C1C1C);--ink:light-dark(#141414,#F2F2F2);
+--mut:light-dark(#555555,#B5B5B5);--line:light-dark(#E2E2E2,#333333);--red:light-dark(#C8141B,#FF5A5F);
+--brand:#ED1D24;--sea:light-dark(#E4E4E4,#262626);--land:light-dark(#FFFFFF,#1A1A1A);
+--pk:#C8141B;--pp:light-dark(#1A1A1A,#E8E8E8);--ppt:light-dark(#FFFFFF,#141414);--py:#F9C9CB}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;border-top:10px solid var(--brand)}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.eyebrow{color:var(--red);font-weight:600;font-size:14px}
+h1{font-size:clamp(40px,7vw,72px)}
+.lead{margin:8px 0 0;font-size:17px;color:var(--mut);max-width:60ch}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn.on,.btn.solid{background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;margin-top:24px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.map{position:relative;aspect-ratio:300/240;width:100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-26px,-50%);text-align:left;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px;cursor:pointer;color:var(--ink);font:700 clamp(14px,2vw,18px) "Space Grotesk",sans-serif}
+.dot{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;font:700 18px Inter,sans-serif;box-shadow:0 0 0 0 var(--red);transition:box-shadow .25s,transform .25s}
+.pin[aria-pressed=true] .dot{box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 35%,transparent);transform:scale(1.08)}
+.pin .n{font:600 13px Inter,sans-serif;color:var(--mut)}
+.pin.dim{opacity:.4}
+.bK{background:var(--pk);color:#fff}.bP{background:var(--pp);color:var(--ppt)}.bY{background:var(--py);color:#1A1A1A}
+.filters{display:grid;gap:12px;margin-top:16px}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.frow b{font-size:14px;color:var(--mut);width:100%}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip svg{width:18px;height:18px}
+input[type=search]{width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:16px Inter,sans-serif}
+.listhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.listhead h2{font-size:28px}
+.reset{background:none;border:0;color:var(--red);font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px;text-decoration:underline}
+.field{margin-top:14px}
+.field h3{font-size:20px;color:var(--red);margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.field h3 span{font:400 14px Inter,sans-serif;color:var(--mut)}
+.prog{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.prog .nm{flex:1}
+.prog .nm a{color:var(--ink);text-decoration:none;font-size:17px}
+.prog .nm a:hover{text-decoration:underline}
+.prog small{display:block;color:var(--mut);font-size:14px}
+.en{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--mut);border-radius:4px;font-size:12px;font-weight:700;color:var(--mut);vertical-align:2px}
+.ic{display:flex;gap:3px;color:var(--ink)}.ic svg{width:22px;height:22px}
+.bd{display:flex;gap:4px;width:94px;justify-content:flex-end;flex:none}
+.bd span{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.empty{padding:24px 0;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend svg{width:18px;height:18px;color:var(--ink)}
+.quiz{background:var(--ink);color:var(--bg)}
+.quiz .wrap{max-width:820px}
+.quiz h2{font-size:clamp(32px,5vw,48px)}
+.quiz .lead{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
+.bar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--bg) 20%,var(--ink));margin:22px 0 18px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand);transition:width .3s}
+.q{font:700 clamp(22px,3.2vw,30px)/1.2 "Space Grotesk",sans-serif;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;min-height:56px;padding:12px 18px;border-radius:14px;border:2px solid color-mix(in srgb,var(--bg) 35%,var(--ink));background:transparent;color:var(--bg);font:600 17px Inter,sans-serif;cursor:pointer}
+.opt:hover{border-color:var(--brand)}
+.qnav{display:flex;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
+.quiz .btn{border-color:var(--bg);color:var(--bg)}
+.quiz .btn.red{border-color:var(--brand);background:var(--brand)}
+.res h3{font-size:clamp(30px,5vw,44px);color:#fff;margin:6px 0 10px}
+.res p{font-size:17px;max-width:60ch}
+.res ul{padding-left:20px}
+.ticket{position:relative;margin:22px 0 6px;background:#fff;color:#141414;border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;align-items:center;border:2px dashed var(--brand)}
+.ticket svg{width:56px;height:56px;color:var(--brand);grid-row:span 3}
+.ticket .tt{font:700 22px "Space Grotesk",sans-serif}
+.ticket .code{font:700 clamp(26px,5vw,36px) "Space Grotesk",sans-serif;letter-spacing:.06em;color:#C8141B;white-space:nowrap}
+.ticket .tm{font-size:14px;color:#555}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.ticket{animation:pop .4s ease-out}
+@media(prefers-reduced-motion:reduce){.ticket{animation:none}}
+.adm{background:var(--card);border-top:6px solid var(--ink)}
+.adm .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:18px}
+@media(max-width:800px){.adm .row2{grid-template-columns:minmax(0,1fr)}}
+.adm input[type=text]{width:100%;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px Inter,sans-serif}
+.adm label{font-size:14px;color:var(--mut);display:block;margin:10px 0 4px}
+.redeem{display:flex;gap:8px;flex-wrap:wrap}.redeem input{flex:1 1 180px;text-transform:uppercase;font-weight:700;letter-spacing:.05em}
+.msg{min-height:24px;margin:8px 0 0;font-weight:600}.msg.ok{color:#1F7A3A}.msg.bad{color:var(--red)}
+:root[data-theme=dark] .msg.ok{color:#6FD08C}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.kpi{background:var(--bg);border-radius:12px;padding:12px}.kpi b{display:block;font:700 clamp(28px,4vw,40px) "Space Grotesk",sans-serif}.kpi span{font-size:14px;color:var(--mut)}
+.bars{display:grid;gap:8px;margin-top:14px}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.brow .tr{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}.brow .tr i{display:block;height:100%;background:var(--red);border-radius:7px}
+.brow .v{text-align:right;font-variant-numeric:tabular-nums}
+.adm table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}.adm th,.adm td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}.adm td.n{text-align:right;font-variant-numeric:tabular-nums}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}.toggle input{width:22px;height:22px}
+.giftbtn{margin-top:10px}
+body.so>header,body.so main>section:not(#lahettilas){display:none}
+body.qo>header,body.qo #kartta{display:none}
+body.qo #visa{min-height:100vh}
+.qobar{display:none}body.qo .qobar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.foot{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+.foot a{color:var(--red)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <div>
+    <div class="eyebrow">Centria-ammattikorkeakoulu · koulutuskartta</div>
+    <h1>Mihin suuntaan?</h1>
+    <p class="lead">Napauta kampusta tai valitse ala – näet heti, mitä ja miten siellä voi opiskella. Etkö tiedä vielä? Tee visa.</p>
+  </div>
+  <nav class="tabs" aria-label="Osiot"><a class="btn solid" href="#kartta">Kartta</a><a class="btn red" href="#visa">Tee visa</a><a class="btn" href="#tilastot" id="admLink" hidden>Tilastot</a></nav>
+</div></header>
+
+<main>
+<section id="kartta" class="band" style="padding-top:0"><div class="wrap grid">
+  <div>
+    <div class="panel">
+      <div class="map" id="map">
+        <svg viewBox="0 0 300 240" aria-hidden="true">
+          <rect x=".5" y=".5" width="299" height="239" rx="12" fill="var(--land)" stroke="var(--line)"/>
+          <path d="M0 0 L150 0 C135 30 118 70 100 110 C92 125 86 134 78 142 C66 158 52 178 36 192 C24 205 12 218 0 230 Z" fill="var(--sea)"/>
+          <text x="20" y="64" font-size="12" font-style="italic" fill="var(--mut)">Pohjanlahti</text>
+          <path d="M36 196 L88 133 L256 48" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="5 5"/>
+          <g transform="translate(270 212)"><path d="M0 -20 L7 0 L0 -5 L-7 0 Z" fill="var(--ink)"/></g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><svg viewBox="0 0 24 24"><use href="#i-d"/></svg>Päivä</span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-m"/></svg>Monimuoto</span>
+        <span><svg viewBox="0 0 24 24"><use href="#i-v"/></svg>Verkkopainotteinen</span>
+        <span><span class="en" style="margin:0">EN</span>englanniksi</span>
+      </div>
+    </div>
+    <div class="filters">
+      <label for="q" style="font-size:14px;color:var(--mut)">Hae koulutusta</label>
+      <input id="q" type="search" placeholder="esim. IT, hoitaja, musiikki" autocomplete="off">
+      <div class="frow" id="fField"><b>Ala</b></div>
+      <div class="frow" id="fImpl"><b>Toteutus</b></div>
+      <div class="frow" id="fLang"><b>Kieli</b></div>
+    </div>
+  </div>
+  <div class="panel" aria-live="polite">
+    <div class="listhead"><h2 id="count">Koulutukset</h2><button class="reset" id="reset" type="button">Näytä kaikki</button></div>
+    <div id="list"></div>
+  </div>
+</div></section>
+
+<section id="visa" class="band quiz"><div class="wrap" id="quiz"></div></section>
+<section id="lahettilas" class="band adm" hidden><div class="wrap">
+  <h2 style="font-size:clamp(28px,4vw,40px)">Lähettilään tilastot</h2>
+  <p class="lead" id="noacc">Tämä sivu on vain opiskelijalähettiläälle. <a href="#kartta" style="color:var(--red)">Siirry koulutuskarttaan</a></p>
+  <div id="admBody" hidden>
+  <p class="lead">Näkyy vain sinulle. Jokainen tällä laitteella tehty visa lasketaan, ja opiskelijan puhelimella tehty visa lasketaan, kun kirjaat sen koodin.</p>
+  <div class="row2">
+    <div>
+      <label for="code">Lahjakoodi opiskelijan puhelimesta</label>
+      <form class="redeem" id="redeem"><input id="code" type="text" placeholder="TEK-1234" autocomplete="off" inputmode="text"><button class="btn solid" type="submit">Kirjaa lahja</button></form>
+      <p class="msg" id="msg" role="status"></p>
+      <label class="toggle"><input type="checkbox" id="kiosk" checked> Laske tällä laitteella tehdyt visat (uusi lahjakoodi joka kerta)</label>
+    </div>
+    <div>
+      <div class="kpis"><div class="kpi"><b id="kDay">0</b><span>tänään</span></div><div class="kpi"><b id="kMon">0</b><span>tässä kuussa</span></div><div class="kpi"><b id="kTot">0</b><span>yhteensä</span></div></div>
+      <div class="bars" id="bars"></div>
+    </div>
+  </div>
+  <div class="row2">
+    <div><h3 style="font-size:22px;margin-top:26px">Päivittäin</h3>
+    <div class="scroll"><table><thead><tr><th>Päivä</th><th>Visat</th><th>Lahjat</th><th>Suosituin ala</th></tr></thead><tbody id="tDay"></tbody></table></div></div>
+    <div><h3 style="font-size:22px;margin-top:26px">Kuukausittain</h3>
+    <div class="scroll"><table><thead><tr><th>Kuukausi</th><th>Visat</th><th>Lahjat</th><th>Suosituin ala</th></tr></thead><tbody id="tMon"></tbody></table></div></div>
+  </div>
+  <div class="qnav" style="justify-content:flex-start;margin-top:16px"><button type="button" class="btn" id="csv">Kopioi CSV</button><span class="msg" id="csvmsg" role="status"></span></div>
+  <p class="msg" id="dbnote" style="color:var(--mut);font-weight:400"></p>
+  <p style="margin-top:18px"><a class="btn" href="#kartta">← Takaisin karttaan</a></p>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap foot">
+  <span>Tiedot: centria.fi, AMK-tutkinnot (marraskuu 2026). Toteutustapa voi vaihdella kampuksittain – tarkista koulutuksen sivulta.</span>
+  <span><a href="https://net.centria.fi/koulutus/tietoa-hakijalle/">Tietoa hakijalle</a> · <a href="https://opintopolku.fi">opintopolku.fi</a></span>
+  <span>Tehnyt: Maryna Yehereva, Centrian opiskelijalähettiläs</span>
+</div></footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-d" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-m" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-v" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></g></symbol>
+  <symbol id="i-g" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M2 9h20v-3H2zM12 6v15M12 6c-2-4-7-4-6-1s6 1 6 1c2-4 7-4 6-1s-6 1-6 1"/></g></symbol>
+</svg>
+
+<script>
+{
+/* Google Sheets -tilastot: liitä tähän Apps Script -verkkosovelluksen osoite (…/exec). Tyhjä = ei lähetetä. */
+const SHEET_URL="";
+const LINK="https://net.centria.fi/koulutus/amk-tutkinnot/";
+const CAMP={K:{n:"Kokkola",x:88,y:133,d:"Pääkampus, Talonpojankatu"},P:{n:"Pietarsaari",x:36,y:196,d:"Campus Allegro"},Y:{n:"Ylivieska",x:256,y:48,d:"Vierimaantien kampus"}};
+const FIELDS={tek:"Tekniikka",lii:"Liiketalous",sote:"Sosiaali- ja terveysala",hum:"Humanistinen ja kasvatusala",kul:"Kulttuuriala"};
+const DEG={tek:"Insinööri (AMK)",lii:"Tradenomi (AMK)"};
+const IMPL={d:"Päivä",m:"Monimuoto",v:"Verkko"};
+const P=[
+["tek","Konetekniikka","KY","dv"],["tek","Kemiantekniikka","K","dm"],["tek","Sähkö- ja automaatiotekniikka","KY","dv"],
+["tek","Tieto- ja viestintätekniikka","KY","dv"],["tek","Tuotantotalous","KY","dv"],["tek","Tekniikan yhteinen päivätoteutus","K","d"],
+["tek","Chemical Engineering","K","d",1],["tek","Industrial Management and Engineering","P","m",1],
+["tek","Information Technology","KP","dm",1,"Smart Devices and Solutions (K, päivä) · Sustainable Software Engineering (P, monimuoto)"],
+["lii","Liiketalous","KPY","dv"],["lii","Tietojenkäsittely","K","v"],
+["lii","Business Administration","K","dm",1,"Business Analytics, ERP (päivä) · Business Management, Marketing (monimuoto)"],
+["lii","International Business","P","m",1],
+["sote","Sairaanhoitaja (AMK)","K","dv"],["sote","Sosionomi (AMK)","KY","dm"],["sote","Nursing","K","d",1],
+["hum","Yhteisöpedagogi (AMK)","K","dv",0,"Kirkon nuorisotyö · Yhteisöllinen nuorisotyö"],
+["kul","Musiikkipedagogi (AMK)","K","dm"]
+].map(([f,n,c,i,en,sub])=>({f,n,c:[...c],i:[...i],en:!!en,sub:sub||""}));
+
+const S={camp:null,field:null,impl:null,lang:null,q:""};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const ico=k=>`<svg viewBox="0 0 24 24" role="img" aria-label="${IMPL[k]}"><use href="#i-${k}"/></svg>`;
+const $=id=>document.getElementById(id);
+
+const match=(p,skip)=>(skip==="camp"||!S.camp||p.c.includes(S.camp))&&(skip==="field"||!S.field||p.f===S.field)&&(!S.impl||p.i.includes(S.impl))&&(!S.lang||(S.lang==="en")===p.en)&&(!S.q||(p.n+" "+p.sub+" "+FIELDS[p.f]).toLowerCase().includes(S.q));
+
+const map=$("map");
+map.insertAdjacentHTML("beforeend",Object.entries(CAMP).map(([k,c])=>`<button type="button" class="pin" data-c="${k}" aria-pressed="false" style="left:${c.x/3}%;top:${c.y/2.4}%;${k==="Y"?"flex-direction:column;gap:2px;transform:translate(-50%,-26px);text-align:center":""}"><span class="dot b${k}">${k}</span><span>${c.n}<br><span class="n" data-n="${k}"></span></span></button>`).join(""));
+map.addEventListener("click",e=>{const b=e.target.closest(".pin");if(!b)return;S.camp=S.camp===b.dataset.c?null:b.dataset.c;render()});
+
+function chips(el,key,opts){el.insertAdjacentHTML("beforeend",opts.map(([v,l])=>`<button type="button" class="chip" data-k="${key}" data-v="${v}" aria-pressed="false">${l}</button>`).join(""))}
+chips($("fField"),"field",Object.entries(FIELDS));
+chips($("fImpl"),"impl",Object.entries(IMPL).map(([k,l])=>[k,ico(k)+l]));
+chips($("fLang"),"lang",[["fi","Suomeksi"],["en","Englanniksi"]]);
+document.querySelector(".filters").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const k=c.dataset.k;S[k]=S[k]===c.dataset.v?null:c.dataset.v;render()});
+$("q").addEventListener("input",e=>{S.q=e.target.value.trim().toLowerCase();render()});
+$("reset").addEventListener("click",()=>{Object.assign(S,{camp:null,field:null,impl:null,lang:null,q:""});$("q").value="";render()});
+
+function render(){
+  const hit=P.filter(p=>match(p));
+  document.querySelectorAll(".pin").forEach(b=>{const k=b.dataset.c,n=P.filter(p=>match(p,"camp")&&p.c.includes(k)).length;b.setAttribute("aria-pressed",S.camp===k);b.classList.toggle("dim",!!S.camp&&S.camp!==k);b.querySelector(".n").textContent=n+" koulutusta";b.setAttribute("aria-label",`${CAMP[k].n}, ${n} koulutusta`)});
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",S[c.dataset.k]===c.dataset.v));
+  $("count").textContent=(S.camp?CAMP[S.camp].n+": ":"")+hit.length+" koulutusta";
+  const groups=Object.keys(FIELDS).map(f=>[f,hit.filter(p=>p.f===f)]).filter(g=>g[1].length);
+  $("list").innerHTML=groups.length?groups.map(([f,ps])=>`<div class="field"><h3>${FIELDS[f]}<span>${DEG[f]||""}</span></h3>${ps.map(p=>`<div class="prog"><div class="nm"><a href="${LINK}">${esc(p.n)}</a>${p.en?'<span class="en">EN</span>':""}${p.sub?`<small>${esc(p.sub)}</small>`:""}</div><div class="ic">${p.i.map(ico).join("")}</div><div class="bd">${p.c.map(c=>`<span class="b${c}" title="${CAMP[c].n}">${c}</span>`).join("")}</div></div>`).join("")}</div>`).join(""):`<p class="empty">Ei osumia näillä valinnoilla. Kokeile poistaa jokin rajaus.</p>`;
+}
+
+/* ---------- Visa ---------- */
+const QS=[
+["Mitä teet mieluiten vapaa-ajalla?",[["Rakennan, korjaan tai koodaan jotain","tek"],["Kuuntelen ja autan kavereita","sote"],["Myyn, suunnittelen tai järjestän juttuja","lii"],["Soitan, laulan tai teen musiikkia","kul"],["Ohjaan nuorempia tai puuhaan porukassa","hum"],["Ei mikään näistä","none"]]],
+["Mikä kouluaine kiinnostaa eniten?",[["Matikka, fysiikka tai kemia","tek"],["Biologia tai terveystieto","sote"],["Yhteiskuntaoppi tai talous","lii"],["Musiikki","kul"],["Psykologia, uskonto tai ET","hum"],["Ei mikään näistä","none"]]],
+["Missä näkisit itsesi töissä?",[["IT-firmassa, tehtaalla tai laboratoriossa","tek"],["Sairaalassa, päiväkodissa tai sosiaalityössä","sote"],["Toimistossa tai omassa yrityksessä","lii"],["Musiikkiopistossa tai lavalla","kul"],["Nuorisotalolla, seurakunnassa tai järjestössä","hum"],["Ei mikään näistä","none"]]],
+["Mikä sana kuvaa sinua parhaiten?",[["Ongelmanratkaisija","tek"],["Empaattinen","sote"],["Ideoija","lii"],["Luova","kul"],["Innostaja","hum"],["Ei mikään näistä","none"]]],
+["Mihin haluaisit vaikuttaa?",[["Uuteen ja kestävään teknologiaan","tek"],["Ihmisten hyvinvointiin","sote"],["Yritysten menestykseen","lii"],["Kulttuurielämään","kul"],["Nuorten tulevaisuuteen","hum"],["Ei mikään näistä","none"]]],
+["Millainen päivä olisi paras?",[["Koodaan tai testaan jotain laboratoriossa","tek"],["Autan jotakuta voimaan paremmin","sote"],["Ideoin ja neuvottelen tiimin kanssa","lii"],["Harjoittelen ja esiinnyn","kul"],["Vedän leirin tai kerhon nuorille","hum"],["Ei mikään näistä","none"]]],
+["Mikä supervoima sinulla olisi?",[["Osaisin korjata minkä tahansa laitteen","tek"],["Voisin parantaa ihmisiä","sote"],["Näkisin heti, mikä tuote myy","lii"],["Osaisin soittaa mitä tahansa soitinta","kul"],["Saisin kenet tahansa innostumaan","hum"],["Ei mikään näistä","none"]]],
+["Mikä sinua ärsyttää eniten?",[["Kun jokin ei toimi eikä kukaan korjaa sitä","tek"],["Kun joku jää yksin","sote"],["Kun hyvä idea jää toteuttamatta","lii"],["Kun on liian hiljaista","kul"],["Kun nuoria ei kuunnella","hum"],["Ei mikään näistä","none"]]],
+["Mikä projekti kiinnostaisi eniten?",[["Rakentaa robotti tai sovellus","tek"],["Järjestää terveyspäivä koululle","sote"],["Perustaa koulun kioski","lii"],["Järjestää konsertti","kul"],["Järjestää tapahtuma nuorille","hum"],["Ei mikään näistä","none"]]],
+["Haluaisitko opiskella englanniksi?",[["Kyllä, mielelläni!","en"],["Ehkä – näytä molemmat","both"],["Mieluummin suomeksi","fi"]]]
+];
+const DESC={
+tek:"Tykkäät ratkaista ongelmia ja saada asiat toimimaan. Insinöörinä voit suunnitella koneita, koodata sovelluksia tai kehittää kestävämpää teollisuutta.",
+lii:"Sinulla on ideoita ja kykyä saada ihmiset mukaan. Tradenomina voit työskennellä markkinoinnissa, taloudessa, IT-palveluissa tai perustaa oman yrityksen.",
+sote:"Välität ihmisistä ja haluat auttaa. Sairaanhoitajana tai sosionomina työsi on tärkeää joka päivä.",
+hum:"Osaat innostaa ja tuoda porukan yhteen. Yhteisöpedagogina teet töitä nuorten ja yhteisöjen kanssa.",
+kul:"Musiikki on sinulle tärkeää. Musiikkipedagogina opetat ja jaat soittamisen ilon muille."};
+const CODE_PRE={avo:"AVO",tek:"TEK",lii:"LII",sote:"SOT",hum:"HUM",kul:"KUL"};
+let DB=null,ADMIN=false;const KI=()=>ADMIN&&$("kiosk").checked;
+function prize(best){if(KI()){const d=new Date();return {code:CODE_PRE[best]+"-"+Math.floor(1000+Math.random()*9000),day:d.toLocaleDateString("fi-FI"),kiosk:true}}
+  let c=null;try{c=JSON.parse(localStorage.getItem("centriaVisa")||"null")}catch(e){}
+  if(!c||!c.code){const d=new Date();c={code:"C"+String(Math.floor(1000+Math.random()*9000)),day:d.toLocaleDateString("fi-FI")};try{localStorage.setItem("centriaVisa",JSON.stringify(c))}catch(e){}}
+  return {code:CODE_PRE[best]+"-"+c.code.slice(1),day:c.day};}
+let step=0,ans=[];
+const qz=$("quiz");
+function goMap(field,lng){Object.assign(S,{camp:null,impl:null,q:"",field,lang:lng});$("q").value="";render();location.hash="kartta";$("kartta").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
+function drawQuiz(){
+  if(step<QS.length){
+    const [q,o]=QS[step];
+    qz.innerHTML=`<div class="qobar"><span class="eyebrow" style="color:#fff">Centria-ammattikorkeakoulu</span><a class="btn" href="#kartta">Katso koulutuskartta</a></div><h2>Mikä ala sopii sinulle?</h2><p class="lead">${QS.length} kysymystä, noin minuutti.</p><div class="bar" aria-hidden="true"><i style="width:${step/QS.length*100}%"></i></div><p class="q">${step+1}/${QS.length} · ${q}</p><div class="opts">${o.map((a,i)=>`<button type="button" class="opt" data-i="${i}">${a[0]}</button>`).join("")}</div><div class="qnav">${step?'<button type="button" class="btn" id="back">← Edellinen</button>':"<span></span>"}</div>`;
+    qz.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{ans[step]=o[+b.dataset.i][1];step++;drawQuiz()}));
+    const bk=$("back");if(bk)bk.addEventListener("click",()=>{step--;drawQuiz()});
+    return;
+  }
+  const sc={};ans.slice(0,QS.length-1).forEach(f=>sc[f]=(sc[f]||0)+1);
+  const top=Object.keys(FIELDS).sort((a,b)=>(sc[b]||0)-(sc[a]||0));
+  const lang=ans[QS.length-1],picked=top.filter(f=>sc[f]);
+  if(!(sc[top[0]]>=3)){
+    const pz=prize("avo");
+    qz.innerHTML=`<div class="res"><p class="eyebrow" style="color:#fff">Sinun suuntasi</p><h3>Avoin suunta – ja se on ihan ok!</h3><p>Moni ei vielä tiedä, mitä haluaa opiskella. Hyvä uutinen: Centriassa on monta alaa, ja voit tutustua niihin rauhassa.</p><ul><li>Juttele opiskelijalähettilään kanssa – kerron mielelläni, millaista opiskelu on oikeasti.</li><li>Kysy omalta opolta, millaisia vahvuuksia sinulla on.</li><li>Selaa karttaa ja katso, mikä kuulostaa edes vähän kiinnostavalta.</li></ul>${picked.length?`<p><strong>Vastauksissasi vilahti:</strong></p><div class="qnav" style="justify-content:flex-start">${picked.map(f=>`<button type="button" class="btn" data-f="${f}">${FIELDS[f]}</button>`).join("")}</div>`:""}<div class="ticket" role="group" aria-label="Palkinto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-g"/></svg><div class="tt">Visa tehty – hae pieni yllätys!</div><div class="code">${pz.code}</div><div class="tm">Näytä tämä opiskelijalähettiläälle · ${pz.day} · yksi yllätys per henkilö</div>${pz.kiosk?'<button type="button" class="btn solid giftbtn" data-gift>Anna lahja ✓</button>':""}</div><div class="qnav"><button type="button" class="btn red" data-f="">Selaa kaikkia koulutuksia</button><button type="button" class="btn" id="again">Tee uudelleen</button></div></div>`;
+    afterResult(pz,"avo",lang);
+    qz.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>goMap(b.dataset.f||null,null)));
+    $("again").addEventListener("click",()=>{step=0;ans=[];drawQuiz()});
+    return;
+  }
+  const best=top[0],second=(sc[top[1]]||0)>=3?top[1]:null;
+  const pz=prize(best);
+  const ps=P.filter(p=>p.f===best&&(lang==="both"||(lang==="en")===p.en));
+  qz.innerHTML=`<div class="res"><p class="eyebrow" style="color:#fff">Sinun suuntasi</p><h3>${FIELDS[best]}</h3><p>${DESC[best]}</p>${second?`<p>Myös <strong>${FIELDS[second].toLowerCase()}</strong> voisi sopia sinulle.</p>`:""}${ps.length?`<p><strong>Koulutuksia Centriassa:</strong></p><ul>${ps.map(p=>`<li>${esc(p.n)} – ${p.c.map(c=>CAMP[c].n).join(", ")}</li>`).join("")}</ul>`:`<p>Tällä alalla Centrian koulutukset ovat ${lang==="en"?"suomeksi":"englanniksi"} – katso ne kartalta.</p>`}<div class="ticket" role="group" aria-label="Palkinto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-g"/></svg><div class="tt">Visa tehty – hae pieni yllätys!</div><div class="code">${pz.code}</div><div class="tm">Näytä tämä opiskelijalähettiläälle · ${pz.day} · yksi yllätys per henkilö</div>${pz.kiosk?'<button type="button" class="btn solid giftbtn" data-gift>Anna lahja ✓</button>':""}</div><div class="qnav"><button type="button" class="btn red" id="show">Näytä kartalla</button><button type="button" class="btn" id="again">Tee uudelleen</button></div></div>`;
+  afterResult(pz,best,lang);
+  $("show").addEventListener("click",()=>goMap(best,lang==="both"?null:(ps.length?lang:null)));
+  $("again").addEventListener("click",()=>{step=0;ans=[];drawQuiz()});
+}
+render();drawQuiz();
+
+/* ---------- Lähettilään tilastot (vain omistajalle/muokkaajille) ---------- */
+const FL=Object.assign({avo:"Avoin suunta"},FIELDS);
+const PRE2F=Object.fromEntries(Object.entries(CODE_PRE).map(([f,p])=>[p,f]));
+let ROWS=[];
+const pad=n=>String(n).padStart(2,"0");
+const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const monKey=ts=>dayKey(ts).slice(0,7);
+const KK=["tammikuu","helmikuu","maaliskuu","huhtikuu","toukokuu","kesäkuu","heinäkuu","elokuu","syyskuu","lokakuu","marraskuu","joulukuu"];
+const dayLbl=k=>{const [y,m,d]=k.split("-");return (+d)+"."+(+m)+"."+y};
+const monLbl=k=>{const [y,m]=k.split("-");return KK[+m-1]+" "+y};
+function say(el,t,ok){el.textContent=t;el.className="msg "+(ok?"ok":"bad")}
+function afterResult(pz,field,lang){
+  if(SHEET_URL){try{fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({field,lang:lang||"",code:pz.code})}).catch(()=>{})}catch(e){}}
+  if(!pz.kiosk||!DB)return;
+  const ref=DB.collection("lunastukset").doc(pz.code);
+  ref.set({code:pz.code,field,lang:lang||"",ts:Date.now(),gift:false,src:"kioski"}).catch(()=>{});
+  const b=qz.querySelector("[data-gift]");
+  if(b)b.addEventListener("click",async()=>{b.disabled=true;try{await ref.update({gift:true});b.textContent="Lahja annettu ✓"}catch(e){b.disabled=false;b.textContent="Yritä uudelleen"}});
+}
+$("redeem").addEventListener("submit",async e=>{
+  e.preventDefault();const m=$("msg");if(!DB)return say(m,"Tilastot eivät ole käytössä tässä näkymässä.",false);
+  const raw=$("code").value.trim().toUpperCase().replace(/\s+/g,"");const mt=raw.match(/^([A-Z]{3})-?(\d{4})$/);
+  if(!mt||!PRE2F[mt[1]])return say(m,"Koodi on muotoa TEK-1234. Tarkista koodi.",false);
+  const code=mt[1]+"-"+mt[2],ref=DB.collection("lunastukset").doc(code);
+  try{const g=await ref.get();
+    if(g.exists&&g.data().gift){const d=g.data();return say(m,`${code} on jo lunastettu ${new Date(d.ts).toLocaleDateString("fi-FI")}.`,false)}
+    await ref.set({code,field:PRE2F[mt[1]],lang:"",ts:Date.now(),gift:true,src:"puhelin"});
+    say(m,`✓ ${code} kirjattu – ${FL[PRE2F[mt[1]]]}. Anna lahja!`,true);$("code").value="";
+  }catch(err){say(m,err&&err.code==="quota_exceeded"?"Tallennustila on täynnä.":"Tallennus ei onnistunut. Yritä uudelleen.",false)}
+});
+function table(key,lbl,lim){const g={};ROWS.forEach(r=>{const k=key(r.ts);(g[k]=g[k]||[]).push(r)});const ks=Object.keys(g).sort().reverse().slice(0,lim);
+  return ks.length?ks.map(k=>{const rs=g[k],c={};rs.forEach(r=>c[r.field]=(c[r.field]||0)+1);const t=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return `<tr><td>${lbl(k)}</td><td class="n">${rs.length}</td><td class="n">${rs.filter(r=>r.gift).length}</td><td>${esc(FL[t]||"–")}</td></tr>`}).join(""):`<tr><td colspan="4" style="color:var(--mut)">Ei vielä kirjauksia.</td></tr>`}
+function stats(){
+  const now=Date.now(),td=dayKey(now),tm=monKey(now);
+  $("kDay").textContent=ROWS.filter(r=>dayKey(r.ts)===td).length;$("kMon").textContent=ROWS.filter(r=>monKey(r.ts)===tm).length;$("kTot").textContent=ROWS.length;
+  const by={};ROWS.forEach(r=>by[r.field]=(by[r.field]||0)+1);const mx=Math.max(1,...Object.values(by));
+  $("bars").innerHTML=Object.keys(FL).map(f=>`<div class="brow"><span>${FL[f]}</span><span class="tr"><i style="width:${(by[f]||0)/mx*100}%"></i></span><span class="v">${by[f]||0}</span></div>`).join("");
+  $("tDay").innerHTML=table(dayKey,dayLbl,14);$("tMon").innerHTML=table(monKey,monLbl,12);
+}
+$("csv").addEventListener("click",async()=>{const lines=["koodi;ala;kieli;aika;lahja;lähde",...ROWS.map(r=>[r.code,FL[r.field]||r.field,r.lang,new Date(r.ts).toLocaleString("fi-FI"),r.gift?"kyllä":"ei",r.src].map(v=>String(v??"").replace(/;/g,",")).join(";"))];
+  try{await navigator.clipboard.writeText(lines.join("\n"));say($("csvmsg"),"Kopioitu – liitä Exceliin.",true)}catch(e){say($("csvmsg"),"Kopiointi ei onnistunut tässä selaimessa.",false)}});
+try{const k=localStorage.getItem("centriaKiosk");if(k!==null)$("kiosk").checked=k==="1"}catch(e){}
+$("kiosk").addEventListener("change",()=>{try{localStorage.setItem("centriaKiosk",$("kiosk").checked?"1":"0")}catch(e){}});
+function route(){const so=location.hash==="#tilastot";document.body.classList.toggle("so",so);document.body.classList.toggle("qo",location.hash==="#visa");$("lahettilas").hidden=!so;$("admBody").hidden=!ADMIN;$("noacc").hidden=ADMIN;if(so)window.scrollTo(0,0)}
+addEventListener("hashchange",route);route();
+(async()=>{
+  try{
+    const [db,user]=await Promise.all([window.claude?claude.use("db"):null,window.claude?claude.use("user"):null]);
+    if(!db||!user)return;
+    let can=false;try{can=!!(await user.canEdit())}catch(e){}
+    if(!can)return;
+    DB=db;ADMIN=true;$("admLink").hidden=false;route();
+    const note=$("dbnote");const t=setTimeout(()=>{note.textContent="Tietoja ei saada vielä haettua – tarkista nettiyhteys."},10000);
+    db.collection("lunastukset").orderBy("ts","desc").onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(t);note.textContent=""}ROWS=sn.docs.map(d=>d.data());stats()},err=>{clearTimeout(t);note.textContent="Tilastoja ei voitu ladata."});
+    stats();
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
