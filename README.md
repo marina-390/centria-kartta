@@ -38,4 +38,6 @@ Programme information is collected from Centria's public website (AMK degrees, N
 
 **Maryna Yehereva** – ICT student and student ambassador (opiskelijalähettiläs) at Centria UAS, 2026–2027.
 
+© 2026 Maryna Yehereva. All rights reserved. Please contact me before reusing this code.
+
 *This is a student project and not an official Centria website.*
